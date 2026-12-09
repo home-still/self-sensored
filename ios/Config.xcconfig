@@ -1,0 +1,3 @@
+// Optional: scripts/gen_secrets_xcconfig.sh writes Secrets.xcconfig (gitignored) with the owner's login.
+// A build without it has no built-in login and the Settings screen is the only way in.
+#include? "Secrets.xcconfig"

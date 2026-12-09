@@ -10,6 +10,8 @@
 # worktree at origin/main: work in progress in this checkout is neither shipped nor disturbed. The commit of the
 # newest build is kept in $RELEASED; the first release has none, and its What to Test says so.
 #
+# The build carries the owner's login (scripts/gen_secrets_xcconfig.sh reads ~/.config/voice-in-my-head/self-sensored.env,
+# which scripts/set_password.py writes), so the app signs itself in and he never types a password after a reinstall.
 # The App Store Connect key is the team's, shared with Voice in My Head: ASC_KEY_ID and ASC_ISSUER_ID come from
 # ~/.config/voice-in-my-head/secrets.env, the key from AuthKey_<ASC_KEY_ID>.p8 beside it.
 set -euo pipefail
@@ -107,6 +109,7 @@ release() {
   local auth=(-allowProvisioningUpdates -authenticationKeyPath "$p8"
               -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 
+  "$work/src/scripts/gen_secrets_xcconfig.sh"
   cd "$work/src/ios"
   xcodegen generate --quiet
   xcodebuild -project SelfSensored.xcodeproj -scheme SelfSensored -configuration Release \

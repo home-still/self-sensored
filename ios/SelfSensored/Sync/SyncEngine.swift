@@ -389,8 +389,8 @@ final class SyncEngine: ObservableObject {
             typeStatus[sampleType.identifier] = .pending
         }
 
-        // Check auth
-        guard await APIClient.shared.token != nil else {
+        // Check auth: a stored token, or built-in credentials the first request signs in with.
+        guard await APIClient.shared.token != nil || BakedCredentials.current != nil else {
             lastError = "Not logged in. Go to Settings → Login/Register."
             isSyncing = false
             return

@@ -11,6 +11,9 @@ targets:
     platform: iOS
     sources:
       - path: SelfSensored
+    configFiles:
+      Debug: Config.xcconfig
+      Release: Config.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ladvien.selfsensored
@@ -35,6 +38,8 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
+        SelfSensoredLoginEmailHex: "$(SS_LOGIN_EMAIL_HEX)"
+        SelfSensoredLoginPasswordHex: "$(SS_LOGIN_PASSWORD_HEX)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

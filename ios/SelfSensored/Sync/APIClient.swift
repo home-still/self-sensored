@@ -218,8 +218,10 @@ actor APIClient {
 
     private func post<Body: Encodable, Response: Decodable>(
         path: String,
-        body: Body
+        body: Body,
+        isRetry: Bool = false
     ) async throws -> Response {
+        try await signInIfNeeded(path: path)
         var request = URLRequest(url: baseURL.appendingPathComponent(path))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -240,12 +242,11 @@ actor APIClient {
             let message = String(data: data, encoding: .utf8) ?? "unknown error"
             print("API FAIL: POST \(path) status=\(http.statusCode) body=\(message.prefix(500))")
             if http.statusCode == 401 {
-                // Single auth-expired path: clear credentials here so the
-                // next request doesn't reuse a dead token, and broadcast so
-                // the UI + notification scheduler can react. SyncEngine no
-                // longer needs its own 401 branch.
-                self.clearAuth()
-                NotificationCenter.default.post(name: .healthSyncAuthExpired, object: nil)
+                // Single auth-expired path (see recoverFromUnauthorized): SyncEngine needs no 401 branch of
+                // its own.
+                if !isRetry, await recoverFromUnauthorized(path: path) {
+                    return try await post(path: path, body: body, isRetry: true)
+                }
             }
             throw APIError.server(statusCode: http.statusCode, message: message)
         }
@@ -266,7 +267,8 @@ actor APIClient {
         return try await getAt(url: url)
     }
 
-    private func getAt<Response: Decodable>(url: URL) async throws -> Response {
+    private func getAt<Response: Decodable>(url: URL, isRetry: Bool = false) async throws -> Response {
+        try await signInIfNeeded(path: url.path)
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         if let token {
@@ -280,12 +282,43 @@ actor APIClient {
         guard (200..<300).contains(http.statusCode) else {
             let message = String(data: data, encoding: .utf8) ?? "unknown error"
             if http.statusCode == 401 {
-                self.clearAuth()
-                NotificationCenter.default.post(name: .healthSyncAuthExpired, object: nil)
+                if !isRetry, await recoverFromUnauthorized(path: url.path) {
+                    return try await getAt(url: url, isRetry: true)
+                }
             }
             throw APIError.server(statusCode: http.statusCode, message: message)
         }
         return try decoder.decode(Response.self, from: data)
+    }
+
+    // MARK: - Built-in credentials
+
+    private static func isAuthPath(_ path: String) -> Bool {
+        path.hasPrefix("/auth/")
+    }
+
+    /// A build made with credentials (see `BakedCredentials`) logs itself in whenever it holds no token.
+    private func signInIfNeeded(path: String) async throws {
+        guard token == nil, !Self.isAuthPath(path), let credentials = BakedCredentials.current else { return }
+        _ = try await login(email: credentials.email, password: credentials.password)
+    }
+
+    /// Called on a 401. With built-in credentials and a request that is not itself a login, drops the dead token
+    /// and logs in again; true means the caller should retry once. Otherwise the credentials are cleared and the
+    /// UI is told, as before. The device id is kept: it belongs to the same user.
+    private func recoverFromUnauthorized(path: String) async -> Bool {
+        if !Self.isAuthPath(path), let credentials = BakedCredentials.current {
+            token = nil
+            do {
+                _ = try await login(email: credentials.email, password: credentials.password)
+                return true
+            } catch {
+                print("API FAIL: automatic sign-in failed: \(error.localizedDescription)")
+            }
+        }
+        clearAuth()
+        NotificationCenter.default.post(name: .healthSyncAuthExpired, object: nil)
+        return false
     }
 }
 

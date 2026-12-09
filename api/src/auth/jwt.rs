@@ -10,8 +10,9 @@ use crate::error::AppError;
 pub const JWT_ISSUER: &str = "self-sensored";
 pub const JWT_AUDIENCE: &str = "self-sensored-ios";
 pub const JWT_ALGORITHM: Algorithm = Algorithm::HS256;
-// Access-token TTL. TODO: shorten to 1h once iOS refresh-token flow lands.
-const TOKEN_TTL_DAYS: i64 = 30;
+// Access-token TTL. The iOS app has no refresh-token flow: when a token expires, sync stops
+// until the owner logs in again by hand (a 30-day token stopped it on 2026-12-04).
+const TOKEN_TTL_DAYS: i64 = 365;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Claims {

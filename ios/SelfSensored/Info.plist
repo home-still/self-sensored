@@ -43,6 +43,10 @@
 	<string>Self Sensored uses the microphone so you can describe meals by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Self Sensored transcribes your meal descriptions on-device using Apple's Speech framework.</string>
+	<key>SelfSensoredLoginEmailHex</key>
+	<string>$(SS_LOGIN_EMAIL_HEX)</string>
+	<key>SelfSensoredLoginPasswordHex</key>
+	<string>$(SS_LOGIN_PASSWORD_HEX)</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

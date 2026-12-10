@@ -119,7 +119,7 @@ release() {
     -exportOptionsPlist ExportOptions.plist -exportPath "$work/export" "${auth[@]}"
 
   cd "$work/src"
-  uv run scripts/asc_testflight.py "$build" "${since_args[@]}"
+  uv run scripts/asc_testflight.py "$build" ${since_args[@]+"${since_args[@]}"}
   mkdir -p "$(dirname "$RELEASED")"
   echo "$commit" > "$RELEASED"
   echo "$(date '+%F %T') released build $build from $commit"
